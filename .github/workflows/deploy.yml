@@ -5,6 +5,20 @@ on:
     branches:
       - main
 
+env:
+  AWS_REGION: us-east-1
+  AWS_ACCOUNT_ID: 230026708124
+
+  FRONTEND_REPOSITORY: frontend
+  BACKEND_REPOSITORY: backend
+  AI_REPOSITORY: ai-service
+
+  ECS_CLUSTER: fde-ai-service
+
+  FRONTEND_SERVICE: frontend-service
+  BACKEND_SERVICE: backend-service
+  AI_SERVICE: ai-service
+
 jobs:
   deploy:
 
@@ -12,7 +26,7 @@ jobs:
 
     steps:
 
-      - name: Checkout Repository
+      - name: Checkout Code
         uses: actions/checkout@v4
 
       - name: Configure AWS Credentials
@@ -20,87 +34,86 @@ jobs:
         with:
           aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-          aws-region: ${{ secrets.AWS_REGION }}
+          aws-region: us-east-1
 
       - name: Login to Amazon ECR
-        id: login-ecr
         uses: aws-actions/amazon-ecr-login@v2
 
-      ####################################
-      # Frontend
-      ####################################
+      ####################################################
+      # FRONTEND
+      ####################################################
 
-      - name: Build Frontend Image
+      - name: Build Frontend
         run: |
           docker build -t frontend ./frontend
 
-      - name: Tag Frontend Image
+      - name: Tag Frontend
         run: |
           docker tag frontend:latest \
-          ${{ secrets.AWS_ACCOUNT_ID }}.dkr.ecr.${{ secrets.AWS_REGION }}.amazonaws.com/${{ secrets.ECR_FRONTEND_REPOSITORY }}:latest
+          $AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/$FRONTEND_REPOSITORY:latest
 
-      - name: Push Frontend Image
+      - name: Push Frontend
         run: |
           docker push \
-          ${{ secrets.AWS_ACCOUNT_ID }}.dkr.ecr.${{ secrets.AWS_REGION }}.amazonaws.com/${{ secrets.ECR_FRONTEND_REPOSITORY }}:latest
+          $AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/$FRONTEND_REPOSITORY:latest
 
-      ####################################
-      # Backend
-      ####################################
+      ####################################################
+      # BACKEND
+      ####################################################
 
-      - name: Build Backend Image
+      - name: Build Backend
         run: |
           docker build -t backend ./backend
 
-      - name: Tag Backend Image
+      - name: Tag Backend
         run: |
           docker tag backend:latest \
-          ${{ secrets.AWS_ACCOUNT_ID }}.dkr.ecr.${{ secrets.AWS_REGION }}.amazonaws.com/${{ secrets.ECR_BACKEND_REPOSITORY }}:latest
+          $AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/$BACKEND_REPOSITORY:latest
 
-      - name: Push Backend Image
+      - name: Push Backend
         run: |
           docker push \
-          ${{ secrets.AWS_ACCOUNT_ID }}.dkr.ecr.${{ secrets.AWS_REGION }}.amazonaws.com/${{ secrets.ECR_BACKEND_REPOSITORY }}:latest
+          $AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/$BACKEND_REPOSITORY:latest
 
-      ####################################
-      # AI Service
-      ####################################
+      ####################################################
+      # AI SERVICE
+      ####################################################
 
-      - name: Build AI Image
+      - name: Build AI Service
         run: |
           docker build -t ai-service ./ai-service
 
-      - name: Tag AI Image
+      - name: Tag AI Service
         run: |
           docker tag ai-service:latest \
-          ${{ secrets.AWS_ACCOUNT_ID }}.dkr.ecr.${{ secrets.AWS_REGION }}.amazonaws.com/${{ secrets.ECR_AI_REPOSITORY }}:latest
+          $AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/$AI_REPOSITORY:latest
 
-      - name: Push AI Image
+      - name: Push AI Service
         run: |
           docker push \
-          ${{ secrets.AWS_ACCOUNT_ID }}.dkr.ecr.${{ secrets.AWS_REGION }}.amazonaws.com/${{ secrets.ECR_AI_REPOSITORY }}:latest
+          $AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/$AI_REPOSITORY:latest
 
-      ####################################
-      # Deploy ECS
-      ####################################
+      ####################################################
+      # DEPLOY
+      ####################################################
 
-      - name: Deploy Frontend
+      - name: Restart Frontend
         run: |
           aws ecs update-service \
-          --cluster ${{ secrets.ECS_CLUSTER }} \
-          --service ${{ secrets.ECS_FRONTEND_SERVICE }} \
-          --force-new-deployment
+            --cluster $ECS_CLUSTER \
+            --service $FRONTEND_SERVICE \
+            --force-new-deployment
 
-      - name: Deploy Backend
+      - name: Restart Backend
         run: |
           aws ecs update-service \
-          --cluster ${{ secrets.ECS_CLUSTER }} \
-          --service ${{ secrets.ECS_BACKEND_SERVICE }} \
-          --force-new-deployment
+            --cluster $ECS_CLUSTER \
+            --service $BACKEND_SERVICE \
+            --force-new-deployment
 
-      - name: Deploy AI Service
+      - name: Restart AI Service
         run: |
           aws ecs update-service \
-          --cluster ${{ secrets.ECS_CLUSTER }} \
-          --service ${{ secrets.ECS_AI_SERVICE }} \
-          --force-new-deployment
+            --cluster $ECS_CLUSTER \
+            --service $AI_SERVICE \
+            --force-new-deployment
