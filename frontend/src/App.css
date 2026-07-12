@@ -28,16 +28,61 @@ h1{
     box-shadow:0 2px 8px rgba(0,0,0,.15);
 }
 
+.card h2{
+    text-align:center;
+}
+
+.card p{
+    text-align:center;
+}
+
 button{
     width:100%;
-    padding:10px;
+    padding:12px;
     border:none;
     background:#28a745;
     color:white;
     cursor:pointer;
     border-radius:5px;
+    font-size:16px;
 }
 
 button:hover{
     background:#1e7e34;
+}
+
+/* AI Assistant */
+
+.chat-section{
+    margin-top:50px;
+    text-align:center;
+}
+
+.chat-input{
+    width:80%;
+    padding:15px;
+    font-size:18px;
+    border-radius:8px;
+    border:1px solid #ccc;
+    margin-top:15px;
+}
+
+.chat-button{
+    width:80%;
+    margin-top:15px;
+    padding:15px;
+    font-size:18px;
+}
+
+.answer-box{
+    width:80%;
+    margin:20px auto;
+    padding:20px;
+    background:white;
+    border-radius:10px;
+    box-shadow:0 2px 8px rgba(0,0,0,.15);
+    text-align:left;
+    white-space:pre-wrap;
+    min-height:120px;
+    font-size:18px;
 }

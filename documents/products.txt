@@ -1,0 +1,43 @@
+FreshMart Product Catalog
+
+Apple Juice
+
+Price: $1.99
+
+Stock: 20
+
+Description:
+Fresh apple juice made from organic apples.
+
+----------------------------
+
+Orange Juice
+
+Price: $2.49
+
+Stock: 15
+
+Description:
+Fresh squeezed oranges.
+
+----------------------------
+
+Mango Juice
+
+Price: $3.99
+
+Stock: 8
+
+Description:
+Premium mango juice.
+
+----------------------------
+
+Banana Juice
+
+Price: $2.99
+
+Stock: 0
+
+Description:
+Currently out of stock.

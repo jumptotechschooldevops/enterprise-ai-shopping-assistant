@@ -1,0 +1,11 @@
+Payment Methods
+
+Visa
+
+MasterCard
+
+American Express
+
+Apple Pay
+
+Google Pay
