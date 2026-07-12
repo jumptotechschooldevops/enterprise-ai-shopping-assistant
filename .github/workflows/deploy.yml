@@ -7,7 +7,7 @@ on:
 
 env:
   AWS_REGION: us-east-1
-  AWS_ACCOUNT_ID: 230026708124
+  AWS_ACCOUNT_ID: "230026708124"
 
   FRONTEND_REPOSITORY: frontend
   BACKEND_REPOSITORY: backend
@@ -15,13 +15,12 @@ env:
 
   ECS_CLUSTER: fde-ai-service
 
-  FRONTEND_SERVICE: frontend-service
-  BACKEND_SERVICE: backend-service
-  AI_SERVICE: ai-service
+  FRONTEND_SERVICE: frontend-service-sk9vr1bh
+  BACKEND_SERVICE: backend-service-4h2fnp6u
+  AI_SERVICE: ai-service-service-7gby5zf5
 
 jobs:
   deploy:
-
     runs-on: ubuntu-latest
 
     steps:
@@ -34,84 +33,84 @@ jobs:
         with:
           aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-          aws-region: us-east-1
+          aws-region: ${{ env.AWS_REGION }}
 
       - name: Login to Amazon ECR
         uses: aws-actions/amazon-ecr-login@v2
 
-      ####################################################
+      #########################################################
       # FRONTEND
-      ####################################################
+      #########################################################
 
-      - name: Build Frontend
+      - name: Build Frontend Image
         run: |
           docker build -t frontend ./frontend
 
-      - name: Tag Frontend
+      - name: Tag Frontend Image
         run: |
           docker tag frontend:latest \
           $AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/$FRONTEND_REPOSITORY:latest
 
-      - name: Push Frontend
+      - name: Push Frontend Image
         run: |
           docker push \
           $AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/$FRONTEND_REPOSITORY:latest
 
-      ####################################################
+      #########################################################
       # BACKEND
-      ####################################################
+      #########################################################
 
-      - name: Build Backend
+      - name: Build Backend Image
         run: |
           docker build -t backend ./backend
 
-      - name: Tag Backend
+      - name: Tag Backend Image
         run: |
           docker tag backend:latest \
           $AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/$BACKEND_REPOSITORY:latest
 
-      - name: Push Backend
+      - name: Push Backend Image
         run: |
           docker push \
           $AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/$BACKEND_REPOSITORY:latest
 
-      ####################################################
+      #########################################################
       # AI SERVICE
-      ####################################################
+      #########################################################
 
-      - name: Build AI Service
+      - name: Build AI Service Image
         run: |
           docker build -t ai-service ./ai-service
 
-      - name: Tag AI Service
+      - name: Tag AI Service Image
         run: |
           docker tag ai-service:latest \
           $AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/$AI_REPOSITORY:latest
 
-      - name: Push AI Service
+      - name: Push AI Service Image
         run: |
           docker push \
           $AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/$AI_REPOSITORY:latest
 
-      ####################################################
+      #########################################################
       # DEPLOY
-      ####################################################
+      #########################################################
 
-      - name: Restart Frontend
+      - name: Deploy Frontend
         run: |
           aws ecs update-service \
             --cluster $ECS_CLUSTER \
             --service $FRONTEND_SERVICE \
             --force-new-deployment
 
-      - name: Restart Backend
+      - name: Deploy Backend
         run: |
           aws ecs update-service \
             --cluster $ECS_CLUSTER \
             --service $BACKEND_SERVICE \
             --force-new-deployment
 
-      - name: Restart AI Service
+      - name: Deploy AI Service
         run: |
           aws ecs update-service \
             --cluster $ECS_CLUSTER \
