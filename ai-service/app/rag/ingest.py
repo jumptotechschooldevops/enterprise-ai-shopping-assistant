@@ -1,90 +1,61 @@
 from pathlib import Path
+import os
 import uuid
 
-from sentence_transformers import SentenceTransformer
 from qdrant_client import QdrantClient
-from qdrant_client.models import Distance, VectorParams, PointStruct
+from qdrant_client.models import Distance, PointStruct, VectorParams
 
-# -------------------------------------
-# Connect to Qdrant
-# -------------------------------------
+from app.rag.embedding import VECTOR_SIZE, create_embedding
 
-client = QdrantClient(host="localhost", port=6333)
+QDRANT_URL = os.getenv(
+    "QDRANT_URL",
+    "http://3.236.114.246:6333",
+)
 
 COLLECTION = "freshmart"
 
-# -------------------------------------
-# Load Embedding Model
-# -------------------------------------
+client = QdrantClient(
+    url=QDRANT_URL,
+    timeout=30,
+)
 
-print("Loading embedding model...")
+print("Connected to Qdrant:", QDRANT_URL)
 
-model = SentenceTransformer("all-MiniLM-L6-v2")
+if client.collection_exists(COLLECTION):
+    print("Deleting old collection:", COLLECTION)
+    client.delete_collection(COLLECTION)
 
-print("Embedding model loaded.")
+print("Creating collection:", COLLECTION)
 
-# -------------------------------------
-# Create Collection if it doesn't exist
-# -------------------------------------
-
-if not client.collection_exists(COLLECTION):
-
-    print(f"Creating collection: {COLLECTION}")
-
-    client.create_collection(
-        collection_name=COLLECTION,
-        vectors_config=VectorParams(
-            size=384,
-            distance=Distance.COSINE,
-        ),
-    )
-
-else:
-
-    print(f"Collection '{COLLECTION}' already exists.")
-
-# -------------------------------------
-# Locate Documents Folder
-# -------------------------------------
+client.create_collection(
+    collection_name=COLLECTION,
+    vectors_config=VectorParams(
+        size=VECTOR_SIZE,
+        distance=Distance.COSINE,
+    ),
+)
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
-
 DOCUMENTS = PROJECT_ROOT / "documents"
-
-print("\nProject Root:")
-print(PROJECT_ROOT)
-
-print("\nDocuments Folder:")
-print(DOCUMENTS)
 
 files = list(DOCUMENTS.glob("*.txt"))
 
-print("\nFiles Found:")
-
-for f in files:
-    print("-", f.name)
-
-if len(files) == 0:
-    raise Exception("No .txt files found inside documents folder!")
-
-# -------------------------------------
-# Generate Embeddings
-# -------------------------------------
+if not files:
+    raise RuntimeError(
+        f"No .txt files were found in {DOCUMENTS}"
+    )
 
 points = []
 
 for file in files:
-
-    print(f"\nProcessing {file.name}")
+    print("Processing:", file.name)
 
     text = file.read_text(encoding="utf-8")
-
-    embedding = model.encode(text).tolist()
 
     points.append(
         PointStruct(
             id=str(uuid.uuid4()),
-            vector=embedding,
+            vector=create_embedding(text),
             payload={
                 "filename": file.name,
                 "text": text,
@@ -92,17 +63,12 @@ for file in files:
         )
     )
 
-print(f"\nCreated {len(points)} vectors.")
-
-# -------------------------------------
-# Upload to Qdrant
-# -------------------------------------
-
 client.upsert(
     collection_name=COLLECTION,
     points=points,
+    wait=True,
 )
 
-print("\n✅ Documents uploaded successfully!")
-print(f"Collection: {COLLECTION}")
-print(f"Vectors Uploaded: {len(points)}")
+print("Documents uploaded successfully.")
+print("Collection:", COLLECTION)
+print("Vectors uploaded:", len(points))

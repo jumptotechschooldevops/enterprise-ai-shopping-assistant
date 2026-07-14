@@ -1,26 +1,37 @@
-from sentence_transformers import SentenceTransformer
+import os
+
 from qdrant_client import QdrantClient
 
-client = QdrantClient("localhost", port=6333)
+from app.rag.embedding import create_embedding
 
-model = SentenceTransformer("all-MiniLM-L6-v2")
+QDRANT_URL = os.getenv(
+    "QDRANT_URL",
+    "http://172.31.66.252:6333",
+)
 
 COLLECTION = "freshmart"
 
+client = QdrantClient(
+    url=QDRANT_URL,
+    timeout=10,
+)
 
-def retrieve(question):
 
-    embedding = model.encode(question).tolist()
+def retrieve(question: str) -> str:
+    embedding = create_embedding(question)
 
     results = client.query_points(
         collection_name=COLLECTION,
         query=embedding,
-        limit=3
+        limit=3,
     )
 
-    context = ""
+    context_parts = []
 
     for point in results.points:
-        context += point.payload["text"] + "\n\n"
+        text = point.payload.get("text")
 
-    return context
+        if text:
+            context_parts.append(text)
+
+    return "\n\n".join(context_parts)

@@ -1,32 +1,33 @@
-from fastapi import FastAPI
+import os
+
+from anthropic import Anthropic
+from dotenv import load_dotenv
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
-from dotenv import load_dotenv
-from anthropic import Anthropic
+
 from app.rag.retrieve import retrieve
-import os
 
 load_dotenv()
 
-app = FastAPI()
+app = FastAPI(title="FreshMart AI Service")
 
-# -----------------------------
-# Enable CORS
-# -----------------------------
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:5173",
-        "http://localhost:5174",
-    ],
-    allow_credentials=True,
+    allow_origins=["*"],
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-client = Anthropic(
-    api_key=os.getenv("ANTHROPIC_API_KEY")
-)
+anthropic_api_key = os.getenv("ANTHROPIC_API_KEY")
+
+if not anthropic_api_key:
+    raise RuntimeError(
+        "ANTHROPIC_API_KEY environment variable is missing."
+    )
+
+client = Anthropic(api_key=anthropic_api_key)
 
 
 class ChatRequest(BaseModel):
@@ -35,58 +36,64 @@ class ChatRequest(BaseModel):
 
 @app.get("/")
 def home():
-    return {
-        "message": "FreshMart AI Service Running"
-    }
+    return {"message": "FreshMart AI Service Running"}
 
 
 @app.get("/health")
 def health():
-    return {
-        "status": "healthy"
-    }
+    return {"status": "healthy"}
 
 
 @app.post("/chat")
-async def chat(request: ChatRequest):
+def chat(request: ChatRequest):
+    try:
+        context = retrieve(request.question)
 
-    # Retrieve relevant documents from Qdrant
-    context = retrieve(request.question)
+        if not context:
+            return {
+                "answer": "I don't have that information."
+            }
 
-    prompt = f"""
+        prompt = f"""
 You are FreshMart's AI Shopping Assistant.
 
-Answer ONLY using the information below.
+Answer only from the supplied FreshMart context.
 
-If the answer is not contained in the context,
-say:
+If the answer is not available in the context, respond:
+"I don't have that information."
 
-'I don't have that information.'
-
-=========================
-CONTEXT
-
+CONTEXT:
 {context}
 
-=========================
-
-QUESTION
-
+CUSTOMER QUESTION:
 {request.question}
 """
 
-    response = client.messages.create(
-        model="claude-sonnet-4-5",
-        max_tokens=300,
-        system="You are a helpful shopping assistant.",
-        messages=[
-            {
-                "role": "user",
-                "content": prompt
-            }
-        ]
-    )
+        response = client.messages.create(
+            model="claude-sonnet-4-5",
+            max_tokens=300,
+            system="You are a helpful FreshMart shopping assistant.",
+            messages=[
+                {
+                    "role": "user",
+                    "content": prompt,
+                }
+            ],
+        )
 
-    return {
-        "answer": response.content[0].text
-    }
+        return {
+            "answer": response.content[0].text
+        }
+
+    except Exception as error:
+        print(
+            "Chat request failed:",
+            type(error).__name__,
+            str(error),
+            flush=True,
+        )
+
+        raise HTTPException(
+            status_code=500,
+            detail="AI request failed.",
+        ) from error

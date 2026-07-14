@@ -11,7 +11,7 @@ function App() {
   useEffect(() => {
 
     axios
-      .get("http://localhost:5001/api/products")
+      .get("/api/products")
       .then((response) => {
         setProducts(response.data);
       })
@@ -28,7 +28,7 @@ function App() {
     try {
 
       const response = await axios.post(
-        "http://localhost:8081/chat",
+        "/chat",
         {
           question: question
         }
